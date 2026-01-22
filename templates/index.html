@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Doctor - Disease Prediction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.95em;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .symptom-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+            min-height: 40px;
+        }
+
+        .tag {
+            background: #667eea;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tag button {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 1.2em;
+            padding: 0;
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.05em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button[type="submit"]:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button[type="submit"]:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            border-left: 5px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .result-card h3 {
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+
+        .result-card p {
+            color: #555;
+            line-height: 1.6;
+            font-size: 0.95em;
+        }
+
+        .disease-result {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .disease-result h2 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .disease-result p {
+            font-size: 1.05em;
+            opacity: 0.95;
+        }
+
+        .medicines-list {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+        }
+
+        .medicines-list li {
+            color: #555;
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ffe0e0;
+            color: #d32f2f;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .info-text {
+            font-size: 0.85em;
+            color: #999;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏥 AI Doctor</h1>
+        <p class="subtitle">Enter your symptoms to get a preliminary diagnosis</p>
+
+        <form id="symptomForm">
+            <div class="form-group">
+                <label for="symptomInput">Enter Symptoms or Disease Name (press Enter to add)</label>
+                <input 
+                    type="text" 
+                    id="symptomInput" 
+                    placeholder="e.g., fever, cough or Flu, Diabetes"
+                    autocomplete="off"
+                >
+                <p class="info-text">Enter symptoms or disease name and press Enter to add</p>
+            </div>
+
+            <div class="form-group">
+                <label>Your Symptoms:</label>
+                <div class="symptom-tags" id="symptomTags"></div>
+            </div>
+
+            <button type="submit">Predict Disease</button>
+        </form>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing symptoms...</p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="result" id="result">
+            <div class="disease-result" id="diseaseResult"></div>
+            
+            <div class="result-card">
+                <h3>📋 Medical Advice</h3>
+                <p id="advice"></p>
+            </div>
+
+            <div class="result-card">
+                <h3>💊 Recommended Medicines</h3>
+                <ul class="medicines-list" id="medicines"></ul>
+            </div>
+
+            <div class="result-card">
+                <h3>⏱️ Dosage Instructions</h3>
+                <p id="dosage"></p>
+            </div>
+
+            <p style="text-align: center; color: #999; font-size: 0.85em; margin-top: 20px;">
+                ⚠️ <strong>Disclaimer:</strong> This is an AI-based prediction and should not replace professional medical advice. Please consult a healthcare provider for accurate diagnosis.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('symptomForm');
+        const symptomInput = document.getElementById('symptomInput');
+        const symptomTags = document.getElementById('symptomTags');
+        const resultDiv = document.getElementById('result');
+        const loadingDiv = document.getElementById('loading');
+        const errorDiv = document.getElementById('error');
+        let symptoms = [];
+
+        // Add symptom on Enter key
+        symptomInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addSymptom();
+            }
+        });
+
+        function addSymptom() {
+            const symptom = symptomInput.value.trim().toLowerCase();
+            if (symptom && !symptoms.includes(symptom)) {
+                symptoms.push(symptom);
+                renderTags();
+                symptomInput.value = '';
+                errorDiv.classList.remove('show');
+            }
+        }
+
+        function renderTags() {
+            symptomTags.innerHTML = symptoms.map((symptom, index) => `
+                <div class="tag">
+                    ${symptom}
+                    <button type="button" onclick="removeSymptom(${index})">×</button>
+                </div>
+            `).join('');
+        }
+
+        function removeSymptom(index) {
+            symptoms.splice(index, 1);
+            renderTags();
+        }
+
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (symptoms.length === 0) {
+                showError('Please add at least one symptom');
+                return;
+            }
+
+            loadingDiv.classList.add('show');
+            errorDiv.classList.remove('show');
+            resultDiv.classList.remove('show');
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ symptoms: symptoms })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to predict disease');
+                }
+
+                const data = await response.json();
+                displayResult(data);
+            } catch (error) {
+                showError('Error: ' + error.message);
+            } finally {
+                loadingDiv.classList.remove('show');
+            }
+        });
+
+        function displayResult(data) {
+            document.getElementById('diseaseResult').innerHTML = `
+                <h2>${data.disease}</h2>
+                <p>Predicted condition based on your symptoms</p>
+            `;
+
+            document.getElementById('advice').textContent = data.advice;
+
+            const medicinesList = data.medicines.map(med => `<li>${med}</li>`).join('');
+            document.getElementById('medicines').innerHTML = medicinesList;
+
+            document.getElementById('dosage').textContent = data.dosage;
+
+            resultDiv.classList.add('show');
+        }
+
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+        }
+    </script>
+</body>
+</html>
